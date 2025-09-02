@@ -1,0 +1,182 @@
+########################
+# Additional Files
+########################
+# .DS_Store
+# run_colab.ipynb
+# wandb
+# REPORT.md
+# data
+# test_gpu_colab.ipynb
+# __pycache__
+# src
+
+########################
+# Filled Code
+########################
+# ../codes/loss.py:1
+        return 0.5 * np.mean(np.sum((input - target) ** 2, axis=1))
+
+# ../codes/loss.py:2
+        grad_input = 2 * (input - target) / input.size
+        return grad_input
+
+# ../codes/loss.py:3
+        exps = np.exp(input - input.max(axis=1, keepdims=True))
+        exps /= exps.sum(axis=1, keepdims=True)
+        exps = np.clip(exps, self.threshold, 1 - self.threshold)
+        self.probabilities = exps
+        log_values = np.log(self.probabilities)
+        cross_entropy = -(log_values * target).sum(axis=1)
+        return cross_entropy.mean()
+
+# ../codes/loss.py:4
+        return (self.probabilities - target) / input.shape[0]
+
+# ../codes/loss.py:5
+        labels = np.argmax(target, axis=1)
+        correct_class_scores = np.take_along_axis(input, labels[:, None], axis=1).squeeze()
+        margins = np.maximum(0, input - correct_class_scores[:, None] + self.margin)
+        margins[np.arange(len(margins)), labels] = 0
+        loss = margins.sum(axis=1).mean()
+        return loss
+
+# ../codes/loss.py:6
+        labels = np.argmax(target, axis=1)
+        correct_class_scores = np.take_along_axis(input, labels[:, None], axis=1).squeeze()
+        margins = np.maximum(0, input - correct_class_scores[:, None] + self.margin)
+        binary_mask = margins > 0
+        grad = np.zeros_like(input)
+        grad[binary_mask] = 1
+        row_sum = binary_mask.sum(axis=1)
+        grad[np.arange(input.shape[0]), labels] -= row_sum
+        grad /= input.shape[0]
+        return grad
+
+# ../codes/loss.py:7
+
+# ../codes/loss.py:8
+
+# ../codes/layers.py:1
+        self._saved_for_backward(input)
+        out = LAMBDA * np.where(input > 0, input, ALPHA * (np.exp(input) - 1))
+        return out
+
+# ../codes/layers.py:2
+        input = self._saved_tensor
+        grad_input = LAMBDA * np.where(input > 0, 1, ALPHA * np.exp(input))
+        return grad_output * grad_input
+
+# ../codes/layers.py:3
+        self.input = input
+        return input * self.sigmoid(input)
+
+# ../codes/layers.py:4
+        x = self.input
+        sigmoid_x = self.sigmoid(x)
+        grad_input = grad_output * (sigmoid_x + x * sigmoid_x * (1 - sigmoid_x))
+        return grad_input
+
+# ../codes/layers.py:5
+        out = 0.5 * input * (1 + np.tanh(np.sqrt(2 / np.pi) * (input + 0.044715 * np.power(input, 3))))
+        self._saved_for_backward(input)
+        return out
+
+# ../codes/layers.py:6
+        input = self._saved_tensor
+        cdf = 0.5 * (1 + np.tanh(np.sqrt(2 / np.pi) * (input + 0.044715 * np.power(input, 3))))
+        pdf = np.exp(-input**2 / 2) / np.sqrt(2 * np.pi)
+        grad_input = grad_output * (cdf + input * pdf)
+        return grad_input
+
+# ../codes/layers.py:7
+        self._saved_for_backward(input)
+        output = input.dot(self.W) + self.b
+        return output
+
+# ../codes/layers.py:8
+        input = self._saved_tensor
+        self.grad_W = input.T.dot(grad_output)
+        self.grad_b = grad_output.sum(axis=0)
+        return grad_output.dot(self.W.T)
+
+
+########################
+# References
+########################
+
+########################
+# Other Modifications
+########################
+# _codes/loss.py -> ../codes/loss.py
+# 23 -     def __init__(self, name):
+# 24 +     def __init__(self, name, threshold=1e-10):
+# 24 ?                            +++++++++++++++++
+# 26 +         self.threshold = threshold
+# 55 -
+# _codes/run_mlp.py -> ../codes/run_mlp.py
+# 3 - from layers import Selu, Swish, Linear, Gelu
+# 3 + from layers import Selu, Swish, Linear, Gelu, Relu, Sigmoid
+# 3 ?                                             +++++++++++++++
+# 7 -
+# 7 + import wandb
+# 8 + import time
+# 14 - model.add(Linear('fc1', 784, 10, 0.01))
+# 14 ?                               ^
+# 15 + model.add(Linear('fc1', 784, 128, 0.01))
+# 15 ?                               ^^
+# 16 + model.add(Gelu('a1'))
+# 17 + model.add(Linear('fc2', 128, 10, 0.01))
+# 16 - loss = MSELoss(name='loss')
+# 16 ?        ^^^
+# 19 + loss = HingeLoss(name='loss')
+# 19 ?        ^^^^^
+# 25 -     'learning_rate': 0.0,
+# 28 +     'learning_rate': 0.01,
+# 28 ?                         +
+# 26 -     'weight_decay': 0.0,
+# 29 +     'weight_decay': 0.0001,
+# 29 ?                        +++
+# 27 -     'momentum': 0.0,
+# 27 ?                   ^
+# 30 +     'momentum': 0.9,
+# 30 ?                   ^
+# 36 + #wandb init
+# 37 + # wandb.init(project="HW1", name="2-Gelu-Hinge", config = config)
+# 34 -
+# 39 + # timer start
+# 40 + start_time = time.time()
+# 36 -     LOG_INFO('Training @ %d epoch...' % (epoch))
+# 42 +     LOG_INFO('Training @ %d epoch...' % (epoch + 1))
+# 42 ?                                               ++++
+# 37 -     train_net(model, loss, config, train_data, train_label, config['batch_size'], config['disp_freq'])
+# 43 +     train_loss, train_accuracy = train_net(model, loss, config, train_data, train_label, config['batch_size'], config['disp_freq'])
+# 43 ?    +++++++++++++++++++++++++++++
+# 40 -         LOG_INFO('Testing @ %d epoch...' % (epoch))
+# 46 +         LOG_INFO('Testing @ %d epoch...' % (epoch + 1))
+# 46 ?                                                  ++++
+# 41 -         test_net(model, loss, test_data, test_label, config['batch_size'])
+# 47 +         test_loss, test_accuracy = test_net(model, loss, test_data, test_label, config['batch_size'])
+# 47 ?        +++++++++++++++++++++++++++
+# 48 +
+# 49 +     # wandb.log({"Train Loss": train_loss, "Train Accuracy": train_accuracy, "Test Loss": test_loss, "Test Accuracy": test_accuracy})
+# 50 + end_time = time.time()
+# 51 + duration = end_time - start_time
+# 52 + LOG_INFO('Process took %.2f seconds' % (duration))
+# 53 +
+# _codes/layers.py -> ../codes/layers.py
+# 3 + # CONSTANTS
+# 4 + ALPHA = 1.67326
+# 5 + LAMBDA = 1.0507
+# 77 +     def sigmoid(self, x):
+# 78 +         return 1 / (1 + np.exp(-x))
+# 79 +
+# _codes/solve_net.py -> ../codes/solve_net.py
+# 14 -
+# 19 +     # calculate mean of epoch
+# 20 +     acc_mean = []
+# 21 +     loss_mean = []
+# 45 +             acc_mean.append(np.mean(acc_list))
+# 46 +             loss_mean.append(np.mean(loss_list))
+# 51 +     return np.mean(loss_mean), np.mean(acc_mean)
+# 67 +     return np.mean(loss_list), np.mean(acc_list)
+
